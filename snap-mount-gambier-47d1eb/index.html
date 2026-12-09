@@ -64,7 +64,7 @@ function flyTo(target,pos,ms=900){const t0=performance.now(),a=controls.target.c
 function clearOn(){document.querySelectorAll('#side button').forEach(b=>b.classList.remove('on'));}
 function open(){if(!roofUp)toggleRoof();if(!ceilUp)toggleCeil();}
 window.home=function(){flyTo(HOME.target,HOME.pos);setLabels(null);clearOn();};
-window.go=function(id){const r=R[id];const t=new THREE.Vector3(r.x,1,-r.y);const d=Math.max(8,r.size*1.4);flyTo(t,new THREE.Vector3(r.x+d*0.3,d*0.75,-r.y+d*0.7));setLabels(id);clearOn();const b=document.getElementById('b-'+id);if(b)b.classList.add('on');open();};
+window.go=function(id){const r=R[id];const t=new THREE.Vector3(r.x,1,-r.y);const d=Math.max(8,r.size*1.4);flyTo(t,new THREE.Vector3(r.x+d*0.25,d*1.15,-r.y+d*0.45));setLabels(id);clearOn();const b=document.getElementById('b-'+id);if(b)b.classList.add('on');open();};
 window.entrance=function(){const t=new THREE.Vector3(EN.x-1.5,1.2,-(EN.y0+EN.y1)/2);flyTo(t,new THREE.Vector3(EN.x+6,1.7,-(EN.y0+EN.y1)/2));setLabels(null);clearOn();document.getElementById('b-entrance').classList.add('on');};
 window.video=function(){const t=new THREE.Vector3(VW.x,1.6,-(VW.y0+VW.y1)/2);flyTo(t,new THREE.Vector3(VW.x-5.5,1.8,-(VW.y0+VW.y1)/2+0.5));setLabels(null);clearOn();document.getElementById('b-video').classList.add('on');open();vid.play().catch(()=>{});};
 function toggleRoof(){roofUp=!roofUp;if(!roofUp&&ceilUp)toggleCeil();const b=document.getElementById('bRoof');b.textContent=roofUp?'1. Lower roof':'1. Raise roof';b.classList.toggle('on',roofUp);document.getElementById('bCeil').disabled=!roofUp;}
