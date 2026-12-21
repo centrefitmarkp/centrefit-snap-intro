@@ -4751,8 +4751,12 @@ function parse(buf){return new Promise((res,rej)=>L.parse(buf,'',res,rej));}
 })().catch(err=>{document.getElementById('load').textContent='Could not load: '+err;});
 let curView='face';
 function fitDist(){ // sphere that holds the reader in its current (built or exploded) state -> distance that fits the narrower screen axis
-  const hh=M.HH/2+8, hw=target? 110 : 38;
-  const vf=cam.fov*Math.PI/360, hf=Math.atan(Math.tan(vf)*cam.aspect); return 1.12*Math.max(hh/Math.tan(vf), hw/Math.tan(hf)) + 40; }
+  // 22 Dec (Mark: half the reader was off a phone screen): fit inside the space BETWEEN the title block and the button bar,
+  // and shift the picture so it is centred in that space (setViewOffset)
+  const H=innerHeight, W=innerWidth, topH=document.getElementById('top').getBoundingClientRect().bottom, barH=H-document.getElementById('bar').getBoundingClientRect().top;
+  const use=Math.max(0.35,(H-topH-barH)/H); cam.setViewOffset(W,H,0,(barH-topH)/2,W,H);
+  const hh=M.HH/2+10, hw=target? 110 : 42;
+  const vf=Math.atan(Math.tan(cam.fov*Math.PI/360)*use), hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect); return 1.08*Math.max(hh/Math.tan(vf), hw/Math.tan(hf)) + 45; }
 function view(k){ curView=k; ctl.target.set(0,0,target?(EXP.face+EXP.plate)/2:0); let d;
   if(k=='face') d=new THREE.Vector3(0.45,0.22,1); else if(k=='wall') d=new THREE.Vector3(-0.45,0.22,-1); else d=new THREE.Vector3(1,0.3,0.55);
   cam.up.set(0,1,0); cam.position.copy(d.normalize().multiplyScalar(fitDist()).add(ctl.target)); cam.lookAt(ctl.target); }
