@@ -4734,7 +4734,8 @@ function parse(buf){return new Promise((res,rej)=>L.parse(buf,'',res,rej));}
     const key=n.startsWith('face')?'face':n; const g=groups[key]||grp(key); o.updateMatrixWorld();
     const mm=o.clone(); mm.matrixAutoUpdate=false; mm.matrix.copy(o.matrixWorld); mm.geometry=o.geometry.clone(); mm.geometry.deleteAttribute('normal'); mm.geometry.deleteAttribute('color'); mm.geometry.computeVertexNormals();
     const COL={plate:0xd3d6db,lid:0x0c0d0f,body:0x0c0d0f,face_1_clear:0x000000,face_2_silver:0xd6d9de,face_3_black:0x030304,face_4_white:0xf4f4ef};   // 22 Dec (Mark): black cover + body, silver wall plate
-    mm.material=new THREE.MeshStandardMaterial({color:COL[n]!==undefined?COL[n]:0x888888,metalness:n=='plate'||n=='face_2_silver'?0.45:0.05,roughness:n=='plate'?0.35:(n.startsWith('face')?0.22:0.5),side:THREE.DoubleSide});
+    mm.material=new THREE.MeshStandardMaterial({color:new THREE.Color(COL[n]!==undefined?COL[n]:0x888888).convertSRGBToLinear(),metalness:n=='plate'||n=='face_2_silver'?0.45:0.05,roughness:n=='plate'?0.35:(n.startsWith('face')?0.22:0.5),side:THREE.DoubleSide});
+    if(n=='body'||n=='lid'){ mm.material=new THREE.MeshLambertMaterial({color:new THREE.Color(0x141518).convertSRGBToLinear(),side:THREE.DoubleSide}); }   // 22 Dec (Mark: "still looks grey"): matte black, no grey sheen at grazing angles
     if(n=='face_1_clear'){mm.material.transparent=true;mm.material.opacity=0.10;mm.material.depthWrite=false;}
     g.add(mm);});
   for(const [g,n,z0] of [[mb,'camboard',M.Z_MB0],[fb,'ledboard',M.Z_FB0]]){const gr=grp(n); const w=new THREE.Group(); w.matrixAutoUpdate=false; w.matrix.copy(boardMatrix(M.BX,M.BY,z0)); w.add(g.scene); gr.add(w);
@@ -4742,7 +4743,7 @@ function parse(buf){return new Promise((res,rej)=>L.parse(buf,'',res,rej));}
       // 22 Dec (Mark): boards GREEN. KiCad's PCB body (linear 0.42/0.45/0.29, BLEND) and soldermask (0.08/0.20/0.14, BLEND) -> opaque green
       const c=x.color, near=(r,g,b)=>c&&Math.abs(c.r-r)<0.03&&Math.abs(c.g-g)<0.03&&Math.abs(c.b-b)<0.03;
       const pcb=near(0.42,0.45,0.29), mask=near(0.08,0.20,0.14);
-      if(pcb||mask){c.setHex(0x0a4a20);x.roughness=0.45;x.metalness=0.0;if(mask){x.polygonOffset=true;x.polygonOffsetFactor=-1;x.polygonOffsetUnits=-1;}}});}});}
+      if(pcb||mask){c.setHex(0x0a4a20).convertSRGBToLinear();x.roughness=0.45;x.metalness=0.0;if(mask){x.polygonOffset=true;x.polygonOffsetFactor=-1;x.polygonOffsetUnits=-1;}}});}});}
   // label anchors ride with their boards (they move when exploded)
   aCam=new THREE.Object3D(); aCam.position.set(...M.cam); groups.camboard.add(aCam);
   aIR=new THREE.Object3D(); const c=M.irs.reduce((a,p)=>[a[0]+p[0]/4,a[1]+Math.min(a[1],p[1])*0,a[2]+p[2]/4],[0,0,0]); const ir=M.irs.reduce((a,p)=>p[0]<a[0]?p:a); aIR.position.set(ir[0], ir[1], ir[2]); groups.ledboard.add(aIR);
