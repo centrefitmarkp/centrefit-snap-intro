@@ -4735,11 +4735,33 @@ function harnessNew(parent){ const h={wires:[],sheath:null};
   T568B.forEach(([b,s])=>{ const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:s?0xffffff:new THREE.Color(b).convertSRGBToLinear(),map:s?stripeTex(s):null,roughness:0.45})); parent.add(m); h.wires.push(m); });
   h.sheath=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.22,roughness:0.12,depthWrite:false})); parent.add(h.sheath); return h; }
 function harnessVis(h,v){ h.wires.forEach(m=>m.visible=v); h.sheath.visible=v; }
-function harnessSet(h,pts){ const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]))); const N=90, fr=c.computeFrenetFrames(N,false);
+// 22 Dec 2026 (Mark: "not a real plug, looks like cable stuck in a white square"): real-looking connectors
+function cbox(w,h,d,c,x,y,z,rough){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:rough===undefined?0.45:rough,metalness:c==0xd8a640?0.8:0})); m.position.set(x,y,z); return m; }
+function mkKeystone(){ // Cat6 keystone jack, local: socket opening at -z, wire cap at +z (30 long, 14.5 wide, 16.3 high)
+  const g=new THREE.Group();
+  g.add(cbox(14.5,16.3,21,0xf4f4f0,0,0,-4.5,0.35));                         // jack body
+  g.add(cbox(11.7,8.2,0.3,0x0b0c0e,0,1.6,-15.1,0.9));                        // RJ45 opening
+  for(let i=0;i<8;i++) g.add(cbox(0.45,1.6,0.25,0xd8a640,-3.15+i*0.9,-1.4,-15.35,0.3));   // 8 gold contacts
+  g.add(cbox(4.2,1.0,9,0xe9e9e4,0,-8.65,-8,0.4));                            // latch clip on top
+  g.add(cbox(15.2,17.0,9,0xc9ccd1,0,0,10.5,0.5));                             // punch-down cap
+  const cc=[0xff7a00,0x1f9e3a,0x1d4ed8,0x7a4a24];
+  for(let i=0;i<4;i++){ g.add(cbox(0.3,2.2,1.6,cc[i],7.75,-5.2+i*3.4,10.5,0.5)); g.add(cbox(0.3,2.2,1.6,cc[3-i],-7.75,-5.2+i*3.4,10.5,0.5)); }   // colour code A/B slots
+  return g; }
+function keyRear(pos,quat){ // the 8 wire entry points on the cap's rear face, two rows of four
+  const out=[]; for(let i=0;i<8;i++){ const l=new THREE.Vector3(-4.5+(i%4)*3,(i<4?-3:3),15.2).applyQuaternion(quat).add(pos); out.push(l); } return out; }
+function mkJstPlug(){ // JST PHR-8 housing, local: mates at +z (into J5), wire holes at -z, pins along x at 2.0 pitch
+  const g=new THREE.Group(); g.add(cbox(15.8,4.5,4.4,0xf1ead6,0,0,0,0.5));
+  for(let i=0;i<8;i++) g.add(cbox(1.1,1.1,0.2,0x1a1a1a,-7+i*2,0,-2.25,0.9));   // wire holes
+  g.add(cbox(15.8,0.8,1.2,0xe8e0c8,0,2.6,-1.0,0.5)); return g; }             // locking ramp
+function jstHoles(center){ const out=[]; for(let i=0;i<8;i++) out.push(new THREE.Vector3(center[0]-7+i*2,center[1],center[2]-2.3)); return out; }
+function harnessSet(h,pts,opt){ opt=opt||{}; const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]))); const N=90, fr=c.computeFrenetFrames(N,false);
   h.wires.forEach((m,i)=>{ const u=(i%4-1.5)*0.52, w=(Math.floor(i/4)-0.5)*0.52, q=[];   // 22 Dec (Mark): VERY thin wires
-    for(let k=0;k<=N;k++){ const p=c.getPointAt(k/N); q.push(p.clone().addScaledVector(fr.normals[k],u).addScaledVector(fr.binormals[k],w)); }
+    for(let k=0;k<=N;k++){ const s_=k/N, p=c.getPointAt(s_); let r=p.clone().addScaledVector(fr.normals[k],u).addScaledVector(fr.binormals[k],w);
+      if(opt.start&&s_<0.12){ const a=1-s_/0.12, e=a*a*(3-2*a); r.lerp(opt.start[i],e); }      // fan out into the 8 plug holes
+      if(opt.end&&s_>0.9){ const a=(s_-0.9)/0.1, e=a*a*(3-2*a); r.lerp(opt.end[i],e); }          // fan out into the 8 keystone slots
+      q.push(r); }
     m.geometry.dispose(); m.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q),N,0.24,6,false); });
-  const sq=[]; for(let k=0;k<=N;k++){ const a=0.07+0.86*k/N; sq.push(c.getPointAt(a)); }
+  const sq=[]; for(let k=0;k<=N;k++){ const a=0.14+0.72*k/N; sq.push(c.getPointAt(a)); }
   h.sheath.geometry.dispose(); h.sheath.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sq),N,1.35,16,false); }
 
 // 22 Dec (Mark: "I cannot see the ribbon cable"): the FFC follows both boards, so it stretches when exploded
@@ -4784,12 +4806,11 @@ function parse(buf){return new Promise((res,rej)=>L.parse(buf,'',res,rej));}
     ffc=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:new THREE.Color(0xd2b97c).convertSRGBToLinear(),roughness:0.45,side:THREE.DoubleSide})); root.add(ffc); aFfc=new THREE.Object3D(); root.add(aFfc); ffcUpdate(); }
   { const Pg=M.pig, L=c=>new THREE.Color(c).convertSRGBToLinear(); pigG=new THREE.Group(); groups.camboard.add(pigG); const g=pigG;
     const mk=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:L(c),roughness:0.5}));
-    const plug=mk(15.8,4.5,4.4,0xf2efe6); plug.position.set(Pg.x,Pg.y,Pg.zplug); g.add(plug);
-    const ky=Pg.y+62, kz=-112;                                             // keystone hangs below/behind, clear of the exploded lid and plate
-    const pts=[[Pg.x,Pg.y,Pg.zbot],[Pg.x,Pg.y,-20],[Pg.x,Pg.y,-80],[Pg.x,Pg.y+8,-100],[Pg.x,Pg.y+30,kz],[Pg.x,ky-19,kz]].map(p=>new THREE.Vector3(...p));
-    pigH=harnessNew(g); harnessSet(pigH,pts.map(p=>[p.x,p.y,p.z]));
-    const key=mk(15.9,38.3,18.3,0xf4f4f0); key.position.set(Pg.x,ky,kz); g.add(key);                 // long axis along the cable
-    const sock=mk(11.7,0.6,8.2,0x15171a); sock.position.set(Pg.x,ky+19.2,kz); g.add(sock);            // the RJ45 opening on its far end
+    const plug=mkJstPlug(); plug.position.set(Pg.x,Pg.y,Pg.zplug); g.add(plug);
+    const ky=Pg.y+62, kz=-112;                                             // keystone hangs below/behind, socket facing down
+    const key=mkKeystone(); key.position.set(Pg.x,ky,kz); key.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0)); g.add(key);
+    const pts=[[Pg.x,Pg.y,Pg.zbot],[Pg.x,Pg.y,-20],[Pg.x,Pg.y,-80],[Pg.x,Pg.y+8,-100],[Pg.x,Pg.y+30,kz],[Pg.x,ky-24,kz]];
+    pigH=harnessNew(g); harnessSet(pigH,pts,{start:jstHoles([Pg.x,Pg.y,Pg.zplug]),end:keyRear(key.position,key.quaternion)});
     aPig=new THREE.Object3D(); aPig.position.set(Pg.x-8,ky,kz); g.add(aPig); }
   view('face'); document.getElementById('load').remove();
 })().catch(err=>{document.getElementById('load').textContent='Could not load: '+err;});
