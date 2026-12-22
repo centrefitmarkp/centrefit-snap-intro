@@ -4723,7 +4723,7 @@ addEventListener('resize',()=>{size(); if(typeof view==='function') view(curView
 const root=new THREE.Group(); root.matrixAutoUpdate=false;
 root.matrix.set(-1,0,0,M.HW/2, 0,-1,0,M.HH/2, 0,0,1,-M.depth/2, 0,0,0,1); scene.add(root);
 const groups={}; function grp(n){const g=new THREE.Group(); g.userData.z=0; groups[n]=g; root.add(g); return g;}
-const EXP={plate:-75,lid:-45,camboard:-15,ledboard:10,body:40,face:70};
+const EXP={plate:-92,lid:-62,camboard:-30,ledboard:14,body:66,face:102};   // 22 Dec (Mark): LED board clearly apart from the body
 let target=0, f=0, spin=false, inside=false, aCam=null, aIR=null, ffc=null, aFfc=null, aPig=null, pigG=null, pigH=null;
 // 22 Dec 2026 (Mark: "in China they don't use blue Cat6 for these; 8 small wires in their colours with clear heat shrink, like other card readers"):
 // the PIGTAIL is 8 discrete wires, T568B order, under a clear heat-shrink sleeve (ends left bare), PHR-8 one end, female RJ45 keystone the other.
@@ -4798,10 +4798,10 @@ function fitDist(){ // sphere that holds the reader in its current (built or exp
   // and shift the picture so it is centred in that space (setViewOffset)
   const H=innerHeight, W=innerWidth, topH=document.getElementById('top').getBoundingClientRect().bottom, barH=H-document.getElementById('bar').getBoundingClientRect().top;
   const use=Math.max(0.35,(H-topH-barH)/H); cam.setViewOffset(W,H,0,(barH-topH)/2,W,H);
-  const hh=M.HH/2+10, hw=target? 110 : 42;
+  const hh=M.HH/2+10, hw=target? 140 : 42;
   const vf=Math.atan(Math.tan(cam.fov*Math.PI/360)*use), hf=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect); return 1.08*Math.max(hh/Math.tan(vf), hw/Math.tan(hf)) + 45; }
 function view(k){ curView=k; ctl.target.set(0,0,target?(EXP.face+EXP.plate)/2:0); let d;
-  if(k=='face') d=new THREE.Vector3(0.45,0.22,1); else if(k=='wall') d=new THREE.Vector3(-0.45,0.22,-1); else d=new THREE.Vector3(1,0.3,0.55);
+  if(k=='face') d=new THREE.Vector3(0.45,0.22,1); else if(k=='wall') d=new THREE.Vector3(-0.45,0.22,-1); else d=new THREE.Vector3(1,0.32,0.8);
   cam.up.set(0,1,0); cam.position.copy(d.normalize().multiplyScalar(fitDist()).add(ctl.target)); cam.lookAt(ctl.target); }
 function sel(ids){['bBuilt','bExp'].forEach(b=>document.getElementById(b).classList.toggle('on',ids.includes(b)));}
 document.getElementById('bBuilt').onclick=()=>{target=0;sel(['bBuilt']);view('face');document.getElementById('hint').textContent='Built 39.4 x 141.4 x 26.2 mm.';};
