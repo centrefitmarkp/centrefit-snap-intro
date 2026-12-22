@@ -4771,7 +4771,8 @@ function parse(buf){return new Promise((res,rej)=>L.parse(buf,'',res,rej));}
     if(n=='face_1_clear'){mm.material.transparent=true;mm.material.opacity=0.10;mm.material.depthWrite=false;}
     g.add(mm);});
   for(const [g,n,z0] of [[mb,'camboard',M.Z_MB0],[fb,'ledboard',M.Z_FB0]]){const gr=grp(n); const w=new THREE.Group(); w.matrixAutoUpdate=false; w.matrix.copy(boardMatrix(M.BX,M.BY,z0)); w.add(g.scene); gr.add(w);
-    g.scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{x.transparent=false;x.opacity=1;x.depthWrite=true;x.side=THREE.DoubleSide;
+    g.scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{const wasA=x.opacity; x.transparent=false;x.opacity=1;x.depthWrite=true;x.side=THREE.DoubleSide;
+      if(x.color&&x.color.r>0.99&&x.color.g>0.99&&x.color.b>0.99&&wasA<0.95){ x.roughness=0.6; x.metalness=0; x.polygonOffset=true; x.polygonOffsetFactor=-4; x.polygonOffsetUnits=-4; }   // 22 Dec: SILKSCREEN (white, alpha 0.9 in KiCad's GLB) drawn ON TOP of the green mask
       // 22 Dec (Mark): boards GREEN. KiCad's PCB body (linear 0.42/0.45/0.29, BLEND) and soldermask (0.08/0.20/0.14, BLEND) -> opaque green
       const c=x.color, near=(r,g,b)=>c&&Math.abs(c.r-r)<0.03&&Math.abs(c.g-g)<0.03&&Math.abs(c.b-b)<0.03;
       const pcb=near(0.42,0.45,0.29), mask=near(0.08,0.20,0.14);
